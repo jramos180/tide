@@ -1,0 +1,22 @@
+name: Join app pieces
+on:
+  push:
+    paths: [.github/workflows/join.yml]
+permissions:
+  contents: write
+jobs:
+  join:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v1.7
+      SUM: b44029e50e13d44efc315ac3489206adebf7853b18a6f06820d14c8ed820bc62
+    steps:
+      - run: |
+          set -eu
+          gh release download "$TAG" --pattern 'tide.part-*'
+          cat tide.part-* > tide.apk
+          echo "$SUM  tide.apk" | sha256sum -c
+          gh release upload "$TAG" tide.apk --clobber
+          for f in tide.part-*; do gh release delete-asset "$TAG" "$f" --yes; done
